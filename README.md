@@ -6,6 +6,15 @@
 
 A Laravel package for sending notifications to Discord channels via webhooks with rich embed support.
 
+## Requirements
+
+| Package version | Laravel      | PHP        |
+|-----------------|--------------|------------|
+| 2.x             | 12.x, 13.x   | 8.2 – 8.5 (Laravel 13 needs 8.3+) |
+| 1.x             | 10.x – 12.x  | 8.1+       |
+
+Still on Laravel 10 or 11? Install `^1.0`.
+
 ## Installation
 
 Install the package via Composer:

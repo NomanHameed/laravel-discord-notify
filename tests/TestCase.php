@@ -28,9 +28,7 @@ class TestCase extends Orchestra
 
     protected function getEnvironmentSetUp($app)
     {
-        // Setup default config values
-        config()->set('discord-notifications.webhook_url', 'https://discord.com/api/webhooks/test/test');
-        config()->set('discord-notifications.username', 'Test Bot');
-        config()->set('discord-notifications.avatar_url', null);
+        config()->set('discord-notifications.default_username', 'Test Bot');
+        config()->set('discord-notifications.default_avatar_url', null);
     }
 }
