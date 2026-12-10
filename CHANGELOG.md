@@ -2,7 +2,7 @@
 
 All notable changes to `nomanhameed/laravel-discord-notify` will be documented in this file.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-10
 
 ### Added
 - Support for Laravel 13.x (Orchestra Testbench 11.x, PHPUnit 12.x).
