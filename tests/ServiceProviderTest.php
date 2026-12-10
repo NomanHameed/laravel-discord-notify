@@ -2,12 +2,13 @@
 
 namespace NomanHameed\DiscordNotify\Tests;
 
+use PHPUnit\Framework\Attributes\Test;
 use NomanHameed\DiscordNotify\Services\DiscordService;
 use NomanHameed\DiscordNotify\DiscordNotificationsServiceProvider;
 
 class ServiceProviderTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_registers_the_discord_service()
     {
         $service = $this->app->make(DiscordService::class);
@@ -15,7 +16,7 @@ class ServiceProviderTest extends TestCase
         $this->assertInstanceOf(DiscordService::class, $service);
     }
 
-    /** @test */
+    #[Test]
     public function it_registers_the_discord_facade()
     {
         $service = $this->app->make('discord');
@@ -23,14 +24,14 @@ class ServiceProviderTest extends TestCase
         $this->assertInstanceOf(DiscordService::class, $service);
     }
 
-    /** @test */
+    #[Test]
     public function it_loads_configuration()
     {
         $this->assertNotNull(config('discord-notifications'));
         $this->assertIsArray(config('discord-notifications'));
     }
 
-    /** @test */
+    #[Test]
     public function it_registers_discord_notification_channel()
     {
         $channelManager = $this->app->make(\Illuminate\Notifications\ChannelManager::class);

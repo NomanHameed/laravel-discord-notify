@@ -2,6 +2,24 @@
 
 All notable changes to `nomanhameed/laravel-discord-notify` will be documented in this file.
 
+## [2.0.0] - Unreleased
+
+### Added
+- Support for Laravel 13.x (Orchestra Testbench 11.x, PHPUnit 12.x).
+- `toDiscord()` may now return a `DiscordNotification` builder as well as an array, so the README notification example works.
+
+### Removed
+- **BREAKING**: Dropped support for Laravel 10.x and 11.x (both past end of security support) and PHP 8.1. Minimum is now Laravel 12 / PHP 8.2. Stay on `^1.0` for older apps.
+
+### Fixed
+- Connection failures and timeouts (Guzzle `ConnectException`) are now caught; previously they escaped even with `throw_exceptions` disabled.
+- Webhook tokens are redacted from error logs (invalid-URL and failed-request messages).
+- Error response bodies are read with `(string) $response->getBody()` so an already-read stream no longer logs as empty.
+- Explicit nullable parameter types (`?string`) to remove PHP 8.4+ deprecation notices.
+
+### Changed
+- Tests use PHPUnit `#[Test]` attributes; CI matrix now covers PHP 8.2–8.5 × Laravel 12/13 at lowest and stable dependencies.
+
 ## [1.0.3] - 2026-05-14
 
 ### Fixed

@@ -2,26 +2,31 @@
 
 namespace NomanHameed\DiscordNotify\Tests;
 
+use PHPUnit\Framework\Attributes\Test;
+
 class ConfigurationTest extends TestCase
 {
-    /** @test */
+    #[Test]
     public function it_has_default_configuration()
     {
         $config = config('discord-notifications');
 
         $this->assertIsArray($config);
-        $this->assertArrayHasKey('webhook_url', $config);
+
+        foreach (['default_username', 'default_avatar_url', 'timeout', 'channels', 'log_errors', 'throw_exceptions'] as $key) {
+            $this->assertArrayHasKey($key, $config);
+        }
     }
 
-    /** @test */
+    #[Test]
     public function it_can_override_configuration()
     {
-        config()->set('discord-notifications.webhook_url', 'https://custom.webhook.url');
+        config()->set('discord-notifications.timeout', 30);
 
-        $this->assertEquals('https://custom.webhook.url', config('discord-notifications.webhook_url'));
+        $this->assertEquals(30, config('discord-notifications.timeout'));
     }
 
-    /** @test */
+    #[Test]
     public function it_can_configure_multiple_channels()
     {
         config()->set('discord-notifications.channels', [

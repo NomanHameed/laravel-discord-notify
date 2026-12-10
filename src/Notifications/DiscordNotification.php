@@ -15,11 +15,11 @@ class DiscordNotification extends Notification
     protected $tts;
 
     public function __construct(
-        string $message = null,
-        string $webhookUrl = null,
+        ?string $message = null,
+        ?string $webhookUrl = null,
         array $embeds = [],
-        string $username = null,
-        string $avatarUrl = null,
+        ?string $username = null,
+        ?string $avatarUrl = null,
         bool $tts = false
     ) {
         $this->message = $message;

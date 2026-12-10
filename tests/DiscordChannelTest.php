@@ -2,17 +2,25 @@
 
 namespace NomanHameed\DiscordNotify\Tests;
 
+use PHPUnit\Framework\Attributes\Test;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Log;
 use NomanHameed\DiscordNotify\Channels\DiscordChannel;
+use NomanHameed\DiscordNotify\Notifications\DiscordNotification;
 
 class DiscordChannelTest extends TestCase
 {
-    /** @test */
+    private const WEBHOOK_TOKEN = 'abcdefghijklmnopqrstuvwxyz';
+    private const WEBHOOK_URL = 'https://discord.com/api/webhooks/1234567890/' . self::WEBHOOK_TOKEN;
+
+    #[Test]
     public function it_sends_a_single_post_when_content_is_within_limit()
     {
         $container = [];
@@ -25,7 +33,7 @@ class DiscordChannelTest extends TestCase
         $this->assertSame('hello world', $body['content']);
     }
 
-    /** @test */
+    #[Test]
     public function it_splits_oversize_content_into_multiple_posts()
     {
         $container = [];
@@ -46,7 +54,7 @@ class DiscordChannelTest extends TestCase
         }
     }
 
-    /** @test */
+    #[Test]
     public function it_only_attaches_embeds_to_the_first_chunk_when_splitting()
     {
         $container = [];
@@ -68,7 +76,7 @@ class DiscordChannelTest extends TestCase
         $this->assertArrayNotHasKey('embeds', $second);
     }
 
-    /** @test */
+    #[Test]
     public function it_truncates_the_final_chunk_when_exceeding_the_chunk_cap()
     {
         $container = [];
@@ -85,7 +93,7 @@ class DiscordChannelTest extends TestCase
         $this->assertStringEndsWith(DiscordChannel::TRUNCATION_SUFFIX, $lastBody['content']);
     }
 
-    /** @test */
+    #[Test]
     public function it_caps_oversize_embed_fields()
     {
         $container = [];
@@ -112,7 +120,7 @@ class DiscordChannelTest extends TestCase
         $this->assertStringEndsWith(DiscordChannel::TRUNCATION_SUFFIX, $embed['title']);
     }
 
-    /** @test */
+    #[Test]
     public function it_skips_sending_when_no_content_and_no_embeds()
     {
         $container = [];
@@ -121,6 +129,114 @@ class DiscordChannelTest extends TestCase
         $channel->send(null, $this->notificationStub(['content' => null, 'embeds' => []]));
 
         $this->assertCount(0, $container);
+    }
+
+    #[Test]
+    public function it_swallows_connection_failures_when_throw_exceptions_is_disabled()
+    {
+        config()->set('discord-notifications.throw_exceptions', false);
+        Log::spy();
+
+        $container = [];
+        $channel = $this->makeChannel([$this->connectException()], $container);
+
+        $channel->send(null, $this->notificationStub(['content' => 'hello']));
+
+        $this->assertCount(1, $container);
+        Log::shouldHaveReceived('error')->once();
+    }
+
+    #[Test]
+    public function it_rethrows_connection_failures_when_throw_exceptions_is_enabled()
+    {
+        config()->set('discord-notifications.throw_exceptions', true);
+
+        $container = [];
+        $channel = $this->makeChannel([$this->connectException()], $container);
+
+        $this->expectException(ConnectException::class);
+
+        $channel->send(null, $this->notificationStub(['content' => 'hello']));
+    }
+
+    #[Test]
+    public function it_stops_sending_chunks_after_a_connection_failure()
+    {
+        $container = [];
+        $channel = $this->makeChannel([new Response(204), $this->connectException(), new Response(204)], $container);
+
+        $longContent = str_repeat('a', DiscordChannel::MAX_CONTENT_LENGTH * 2 + 100);
+        $channel->send(null, $this->notificationStub(['content' => $longContent]));
+
+        $this->assertCount(2, $container);
+    }
+
+    #[Test]
+    public function it_accepts_a_discord_notification_builder_returned_from_to_discord()
+    {
+        $container = [];
+        $channel = $this->makeChannel([new Response(204)], $container);
+
+        $builder = (new DiscordNotification())
+            ->content('Your order has been shipped!')
+            ->to(self::WEBHOOK_URL)
+            ->username('Order Bot');
+
+        $notification = new class($builder) extends Notification {
+            public function __construct(private DiscordNotification $builder) {}
+            public function via($notifiable): array { return [DiscordChannel::class]; }
+            public function toDiscord($notifiable) { return $this->builder; }
+        };
+
+        $channel->send(null, $notification);
+
+        $this->assertCount(1, $container);
+        $body = json_decode((string) $container[0]['request']->getBody(), true);
+        $this->assertSame('Your order has been shipped!', $body['content']);
+        $this->assertSame('Order Bot', $body['username']);
+    }
+
+    #[Test]
+    public function it_does_not_log_the_webhook_token_for_an_invalid_url()
+    {
+        Log::spy();
+
+        $container = [];
+        $channel = $this->makeChannel([], $container);
+
+        $channel->send(null, $this->notificationStub([
+            'webhook_url' => 'https://evil.example.com/api/webhooks/123/supersecrettoken',
+            'content' => 'hello',
+        ]));
+
+        $this->assertCount(0, $container);
+        Log::shouldHaveReceived('error')->once()->withArgs(function ($message, $context) {
+            return !str_contains(json_encode($context), 'supersecrettoken')
+                && str_contains($context['url'], '[redacted]');
+        });
+    }
+
+    #[Test]
+    public function it_does_not_log_the_webhook_token_when_a_request_fails()
+    {
+        Log::spy();
+
+        $container = [];
+        $channel = $this->makeChannel([new Response(404, [], '{"message":"Unknown Webhook"}')], $container);
+
+        $channel->send(null, $this->notificationStub(['content' => 'hello']));
+
+        Log::shouldHaveReceived('error')->once()->withArgs(function ($message, $context) {
+            return !str_contains($message, self::WEBHOOK_TOKEN)
+                && !str_contains(json_encode($context), self::WEBHOOK_TOKEN)
+                && $context['status_code'] === 404
+                && str_contains($context['response'], 'Unknown Webhook');
+        });
+    }
+
+    protected function connectException(): ConnectException
+    {
+        return new ConnectException('cURL error 28: timed out', new Request('POST', self::WEBHOOK_URL));
     }
 
     /**
@@ -145,7 +261,7 @@ class DiscordChannelTest extends TestCase
     protected function notificationStub(array $message): Notification
     {
         $message = array_merge([
-            'webhook_url' => 'https://discord.com/api/webhooks/1234567890/abcdefghijklmnopqrstuvwxyz',
+            'webhook_url' => self::WEBHOOK_URL,
             'content' => null,
             'embeds' => [],
             'username' => 'Test',

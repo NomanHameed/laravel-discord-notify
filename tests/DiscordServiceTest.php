@@ -2,6 +2,7 @@
 
 namespace NomanHameed\DiscordNotify\Tests;
 
+use PHPUnit\Framework\Attributes\Test;
 use NomanHameed\DiscordNotify\Services\DiscordService;
 use NomanHameed\DiscordNotify\Notifications\DiscordNotification;
 
@@ -30,7 +31,7 @@ class DiscordServiceTest extends TestCase
         $this->discordService = $this->app->make(DiscordService::class);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_an_embed()
     {
         $embed = $this->discordService->createEmbed(
@@ -46,7 +47,7 @@ class DiscordServiceTest extends TestCase
         $this->assertArrayHasKey('timestamp', $embed);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_an_embed_with_fields()
     {
         $fields = [
@@ -65,7 +66,7 @@ class DiscordServiceTest extends TestCase
         $this->assertTrue($embed['fields'][0]['inline']);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_a_field()
     {
         $field = $this->discordService->createField('Name', 'Value', true);
@@ -76,7 +77,7 @@ class DiscordServiceTest extends TestCase
         $this->assertTrue($field['inline']);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_get_all_configured_channels()
     {
         $channels = $this->discordService->getChannels();
@@ -87,7 +88,7 @@ class DiscordServiceTest extends TestCase
         $this->assertCount(2, $channels);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_check_if_channel_exists()
     {
         $this->assertTrue($this->discordService->hasChannel('general'));
@@ -95,7 +96,7 @@ class DiscordServiceTest extends TestCase
         $this->assertFalse($this->discordService->hasChannel('nonexistent'));
     }
 
-    /** @test */
+    #[Test]
     public function it_can_add_channel_dynamically()
     {
         $this->discordService->addChannel(
@@ -109,7 +110,7 @@ class DiscordServiceTest extends TestCase
         $this->assertContains('custom', $this->discordService->getChannels());
     }
 
-    /** @test */
+    #[Test]
     public function it_throws_exception_for_invalid_channel()
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -118,7 +119,7 @@ class DiscordServiceTest extends TestCase
         $this->discordService->sendToChannel('nonexistent', 'Test message');
     }
 
-    /** @test */
+    #[Test]
     public function it_can_create_notification_builder()
     {
         $notification = $this->discordService->notification();
@@ -126,7 +127,7 @@ class DiscordServiceTest extends TestCase
         $this->assertInstanceOf(DiscordNotification::class, $notification);
     }
 
-    /** @test */
+    #[Test]
     public function it_filters_null_values_from_embed()
     {
         $embed = $this->discordService->createEmbed(

@@ -19,10 +19,10 @@ class DiscordService
      */
     public function sendToChannel(
         string $channelName,
-        string $message = null,
+        ?string $message = null,
         array $embeds = [],
-        string $username = null,
-        string $avatarUrl = null,
+        ?string $username = null,
+        ?string $avatarUrl = null,
         bool $tts = false
     ): void {
         $webhookUrl = $this->getWebhookUrl($channelName);
@@ -45,10 +45,10 @@ class DiscordService
      */
     public function sendToMultipleChannels(
         array $channels,
-        string $message = null,
+        ?string $message = null,
         array $embeds = [],
-        string $username = null,
-        string $avatarUrl = null,
+        ?string $username = null,
+        ?string $avatarUrl = null,
         bool $tts = false
     ): void {
         foreach ($channels as $channel) {
@@ -61,10 +61,10 @@ class DiscordService
      */
     public function sendToWebhook(
         string $webhookUrl,
-        string $message = null,
+        ?string $message = null,
         array $embeds = [],
-        string $username = null,
-        string $avatarUrl = null,
+        ?string $username = null,
+        ?string $avatarUrl = null,
         bool $tts = false
     ): void {
         $notification = new DiscordNotification($message, $webhookUrl, $embeds, $username, $avatarUrl, $tts);
@@ -76,14 +76,14 @@ class DiscordService
      * Create a Discord embed.
      */
     public function createEmbed(
-        string $title = null,
-        string $description = null,
+        ?string $title = null,
+        ?string $description = null,
         int $color = 0x00ff00,
         array $fields = [],
-        string $footer = null,
-        string $thumbnail = null,
-        string $image = null,
-        string $url = null
+        ?string $footer = null,
+        ?string $thumbnail = null,
+        ?string $image = null,
+        ?string $url = null
     ): array {
         $embed = array_filter([
             'title' => $title,
@@ -139,7 +139,7 @@ class DiscordService
     /**
      * Add a channel dynamically.
      */
-    public function addChannel(string $name, string $webhookUrl, string $username = null, string $avatarUrl = null): void
+    public function addChannel(string $name, string $webhookUrl, ?string $username = null, ?string $avatarUrl = null): void
     {
         $this->channels[$name] = [
             'webhook_url' => $webhookUrl,

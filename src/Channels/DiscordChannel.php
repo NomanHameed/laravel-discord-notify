@@ -3,9 +3,11 @@
 namespace NomanHameed\DiscordNotify\Channels;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\RequestException;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
+use NomanHameed\DiscordNotify\Notifications\DiscordNotification;
 
 class DiscordChannel
 {
@@ -44,7 +46,12 @@ class DiscordChannel
     {
         $message = $notification->toDiscord($notifiable);
 
-        if (!$message || !isset($message['webhook_url'])) {
+        // Allow toDiscord() to return a DiscordNotification builder as well as an array.
+        if ($message instanceof DiscordNotification) {
+            $message = $message->toDiscord($notifiable);
+        }
+
+        if (!is_array($message) || !isset($message['webhook_url'])) {
             return;
         }
 
@@ -52,7 +59,7 @@ class DiscordChannel
 
         if (!$this->isValidDiscordWebhook($webhookUrl)) {
             if ($this->logErrors) {
-                Log::error('Invalid Discord webhook URL provided', ['url' => $webhookUrl]);
+                Log::error('Invalid Discord webhook URL provided', ['url' => $this->redactWebhookUrl($webhookUrl)]);
             }
             return;
         }
@@ -89,7 +96,7 @@ class DiscordChannel
                     }),
                     'timeout' => $this->timeout,
                 ]);
-            } catch (RequestException $e) {
+            } catch (GuzzleException $e) {
                 $this->handleException($e);
                 return; // abort the rest of the sequence on first failure
             }
@@ -211,14 +218,24 @@ class DiscordChannel
     }
 
     /**
-     * Handle exceptions.
+     * Strip the secret token from a webhook URL so it is safe to log.
+     * Anyone holding the full URL can post to the channel.
      */
-    protected function handleException(RequestException $e)
+    protected function redactWebhookUrl(string $url): string
+    {
+        return preg_replace('#(/webhooks/[^/]+/)[^/?\s]+#', '$1[redacted]', $url) ?? '[unparseable url]';
+    }
+
+    /**
+     * Handle exceptions: request errors (4xx/5xx) as well as connection
+     * failures and timeouts, which Guzzle 7 does not raise as RequestException.
+     */
+    protected function handleException(GuzzleException $e)
     {
         if ($this->logErrors) {
-            $response = $e->getResponse();
-            Log::error('Discord notification failed: ' . $e->getMessage(), [
-                'response' => $response ? $response->getBody()->getContents() : null,
+            $response = $e instanceof RequestException ? $e->getResponse() : null;
+            Log::error('Discord notification failed: ' . $this->redactWebhookUrl($e->getMessage()), [
+                'response' => $response ? (string) $response->getBody() : null,
                 'status_code' => $response ? $response->getStatusCode() : null,
             ]);
         }
